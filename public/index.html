@@ -124,22 +124,49 @@
         .replace(/'/g, '&#39;');
     }
 
-    async function muatData() {
+    function muatData() {
       const statusEl = document.getElementById('status');
       statusEl.textContent = 'Memuat data dari Google Sheets...';
-      try {
-        const res = await fetch(API_URL, { cache: 'no-store' });
-        const json = await res.json();
-        if (!json.ok) {
-          throw new Error(json.error || 'Respons API tidak valid');
+
+      const cbName = 'handleAppsScript_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const script = document.createElement('script');
+      let selesai = false;
+
+      const timer = setTimeout(() => {
+        if (selesai) return;
+        cleanup();
+        statusEl.textContent = 'Gagal memuat data: timeout / akses ditolak.';
+        document.getElementById('konten').innerHTML =
+          '<p class="empty">Pastikan deployment Apps Script diset ke Anyone dan callback JSONP aktif.</p>';
+      }, 15000);
+
+      function cleanup() {
+        selesai = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function (json) {
+        cleanup();
+        if (!json || !json.ok) {
+          statusEl.textContent = 'Gagal memuat data: ' + (json && json.error ? json.error : 'Respons tidak valid');
+          document.getElementById('konten').innerHTML = '<p class="empty">Tidak ada data yang bisa ditampilkan.</p>';
+          return;
         }
         cacheData = json;
         statusEl.textContent = 'Data berhasil dimuat.';
         renderAktif();
-      } catch (err) {
-        statusEl.textContent = 'Gagal memuat data: ' + err.message;
-        document.getElementById('konten').innerHTML = '<p class="empty">Periksa izin deployment Apps Script (Anyone) atau koneksi.</p>';
-      }
+      };
+
+      const sep = API_URL.includes('?') ? '&' : '?';
+      script.src = `${API_URL}${sep}callback=${encodeURIComponent(cbName)}&_=${Date.now()}`;
+      script.onerror = function () {
+        cleanup();
+        statusEl.textContent = 'Gagal memuat script dari Apps Script.';
+        document.getElementById('konten').innerHTML = '<p class="empty">Periksa URL deployment Apps Script atau koneksi internet.</p>';
+      };
+      document.body.appendChild(script);
     }
 
     function pilihTab(tipe) {
@@ -157,48 +184,3 @@
       }
       if (tabAktif === 'targets') {
         return Object.entries(cacheData.targets || {}).map(([posyanduId, v]) => ({
-          posyanduId,
-          ...(v || {})
-        }));
-      }
-      return Object.entries(cacheData.evaluations || {}).map(([key, v]) => ({
-        key,
-        ...(v || {})
-      }));
-    }
-
-    function renderAktif() {
-      const q = (document.getElementById('cari').value || '').trim().toLowerCase();
-      let rows = ambilRows();
-
-      if (q) {
-        rows = rows.filter(r =>
-          Object.values(r).some(v => String(v ?? '').toLowerCase().includes(q))
-        );
-      }
-
-      const konten = document.getElementById('konten');
-      if (!rows.length) {
-        konten.innerHTML = '<p class="empty">Tidak ada data yang cocok.</p>';
-        return;
-      }
-
-      const cols = Array.from(
-        rows.reduce((set, r) => {
-          Object.keys(r).forEach(k => set.add(k));
-          return set;
-        }, new Set())
-      );
-
-      const thead = '<tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
-      const tbody = rows
-        .map(r => '<tr>' + cols.map(c => `<td>${escapeHtml(r[c])}</td>`).join('') + '</tr>')
-        .join('');
-
-      konten.innerHTML = `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
-    }
-
-    muatData();
-  </script>
-</body>
-</html>
