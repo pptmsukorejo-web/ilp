@@ -5,91 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>App ILP Digital Sukorejo</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      margin: 0;
-      padding: 16px;
-      background: #f8fafc;
-      color: #0f172a;
-    }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    h2 {
-      margin: 0;
-      font-size: 20px;
-    }
-    .controls {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    button {
-      padding: 8px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #fff;
-      color: #0f172a;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    button.active {
-      background: #0d9488;
-      border-color: #0d9488;
-      color: #fff;
-    }
-    input[type="search"] {
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 14px;
-      min-width: 220px;
-      background: #fff;
-    }
-    #status {
-      margin-bottom: 10px;
-      font-size: 14px;
-      color: #475569;
-    }
-    .wrap {
-      overflow-x: auto;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      border: 1px solid #e2e8f0;
-      padding: 8px 10px;
-      text-align: left;
-      white-space: nowrap;
-    }
-    th {
-      background: #f1f5f9;
-      position: sticky;
-      top: 0;
-    }
-    p.empty {
-      padding: 16px;
-      margin: 0;
-      color: #64748b;
-    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 16px; background: #f8fafc; color: #0f172a; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 20px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    button { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #0f172a; cursor: pointer; font-size: 14px; }
+    button.active { background: #0d9488; border-color: #0d9488; color: #fff; }
+    input[type="search"] { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; min-width: 220px; background: #fff; }
+    #status { margin-bottom: 10px; font-size: 14px; color: #475569; }
+    .wrap { overflow-x: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; position: sticky; top: 0; }
+    p.empty { padding: 16px; margin: 0; color: #64748b; }
   </style>
 </head>
 <body>
@@ -111,7 +40,7 @@
   <div class="wrap" id="konten"></div>
 
   <script>
-    const API_URL = https://script.google.com/macros/s/AKfycby5dPqGhthPHaEc09Zk0NU-AWPtAGroY0KKQlhHSWWp4-OX0PXLujq8Qc2K84-PD1RE/exec;
+    const API_URL = 'https://script.google.com/macros/s/AKfycby5dPqGhthPHaEc09Zk0NU-AWPtAGroY0KKQlhHSWWp4-OX0PXLujq8Qc2K84-PD1RE/exec';
     let cacheData = null;
     let tabAktif = 'records';
 
@@ -136,9 +65,7 @@
         if (selesai) return;
         cleanup();
         statusEl.textContent = 'Gagal memuat data: timeout / akses ditolak.';
-        document.getElementById('konten').innerHTML =
-          '<p class="empty">Pastikan deployment Apps Script diset ke Anyone dan callback JSONP aktif.</p>';
-      }, 15000);
+      }, 20000);
 
       function cleanup() {
         selesai = true;
@@ -151,7 +78,6 @@
         cleanup();
         if (!json || !json.ok) {
           statusEl.textContent = 'Gagal memuat data: ' + (json && json.error ? json.error : 'Respons tidak valid');
-          document.getElementById('konten').innerHTML = '<p class="empty">Tidak ada data yang bisa ditampilkan.</p>';
           return;
         }
         cacheData = json;
@@ -160,11 +86,10 @@
       };
 
       const sep = API_URL.includes('?') ? '&' : '?';
-      script.src = `${API_URL}${sep}callback=${encodeURIComponent(cbName)}&_=${Date.now()}`;
+      script.src = API_URL + sep + 'callback=' + encodeURIComponent(cbName) + '&_=' + Date.now();
       script.onerror = function () {
         cleanup();
         statusEl.textContent = 'Gagal memuat script dari Apps Script.';
-        document.getElementById('konten').innerHTML = '<p class="empty">Periksa URL deployment Apps Script atau koneksi internet.</p>';
       };
       document.body.appendChild(script);
     }
@@ -179,8 +104,34 @@
 
     function ambilRows() {
       if (!cacheData) return [];
-      if (tabAktif === 'records') {
-        return cacheData.records || [];
-      }
+      if (tabAktif === 'records') return cacheData.records || [];
       if (tabAktif === 'targets') {
-        return Object.entries(cacheData.targets || {}).map(([posyanduId, v]) => ({
+        return Object.entries(cacheData.targets || {}).map(([posyanduId, v]) => ({ posyanduId, ...(v || {}) }));
+      }
+      return Object.entries(cacheData.evaluations || {}).map(([key, v]) => ({ key, ...(v || {}) }));
+    }
+
+    function renderAktif() {
+      const q = (document.getElementById('cari').value || '').trim().toLowerCase();
+      let rows = ambilRows();
+      if (q) {
+        rows = rows.filter(r => Object.values(r).some(v => String(v ?? '').toLowerCase().includes(q)));
+      }
+      const konten = document.getElementById('konten');
+      if (!rows.length) {
+        konten.innerHTML = '<p class="empty">Tidak ada data yang cocok.</p>';
+        return;
+      }
+      const cols = Array.from(rows.reduce((set, r) => {
+        Object.keys(r).forEach(k => set.add(k));
+        return set;
+      }, new Set()));
+      const thead = '<tr>' + cols.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr>';
+      const tbody = rows.map(r => '<tr>' + cols.map(c => '<td>' + escapeHtml(r[c]) + '</td>').join('') + '</tr>').join('');
+      konten.innerHTML = '<table><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table>';
+    }
+
+    muatData();
+  </script>
+</body>
+</html>
